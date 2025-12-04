@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Transkrip Nilai Teknik Sipil UNWIKU</title>
+    <style>
+        /* --- STYLING UTAMA LAYAR --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); }
+        h1 { color: #004d40; text-align: center; margin-bottom: 20px; }
+        h2 { color: #00897b; border-bottom: 2px solid #e0f2f1; padding-bottom: 5px; margin-top: 25px; }
+        .info-mahasiswa { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; padding: 15px; background: #e0f7fa; border-radius: 8px; }
+        .info-mahasiswa div { flex: 1; min-width: 250px; }
+        .info-mahasiswa label { display: block; font-weight: bold; margin-bottom: 5px; color: #004d40; }
+        .info-mahasiswa input, .info-mahasiswa select { width: 100%; padding: 8px; border: 1px solid #00897b; border-radius: 4px; box-sizing: border-box; }
+        
+        .dashboard { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 30px; }
+        .card { background: #e0f7fa; padding: 20px; border-radius: 8px; flex: 1; min-width: 200px; text-align: center; }
+        .card h3 { margin: 0 0 10px 0; color: #004d40; }
+        .card p { font-size: 2em; font-weight: bold; color: #00897b; }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 0.9em; }
+        th { background-color: #004d40; color: white; position: sticky; top: 0; }
+        .semester-header { background-color: #00897b; color: white; font-weight: bold; text-align: center; }
+        .nilai-input { width: 80px; padding: 5px; border: 1px solid #ccc; border-radius: 4px; } 
+
+        .save-status { text-align: center; font-style: italic; color: #666; margin-top: -15px; margin-bottom: 10px; }
+
+        .status-ok { color: green; font-weight: bold; }
+        .status-nok { color: red; font-weight: bold; }
+        
+        /* Tombol Cetak */
+        .action-buttons { text-align: center; margin: 20px auto; }
+
+        .print-button {
+            padding: 10px 20px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 5px;
+        }
+
+        .reset-button {
+            padding: 10px 20px;
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 5px;
+        }
+
+        /* Styling Tabel Rekapitulasi Per Semester yang baru */
+        #semester-summary-table {
+            width: 100%;
+            margin-top: 20px;
+        }
+        #semester-summary-table th {
+            background-color: #00897b;
+            text-align: center;
+        }
+        #semester-summary-table td {
+            text-align: center;
+        }
+        /* Penataan khusus untuk kolom Nama dan NIM agar rata kiri */
+        #semester-summary-table td:nth-child(1),
+        #semester-summary-table td:nth-child(2) {
+            text-align: left;
+        }
+
+        /* --- STYLING UNTUK CETAK/PRINT (@media print) --- */
+        @media print {
+            body { background-color: white; padding: 0; margin: 0; color: black; font-size: 10pt; }
+            .container { box-shadow: none; border: none; padding: 0; }
+            .info-mahasiswa input, .info-mahasiswa select, .action-buttons, .save-status { display: none !important; }
+            .info-mahasiswa { display: none; }
+            .dashboard { display: block; margin-top: 10px; }
+            .card { background: #eee; padding: 10px; border: 1px solid #ccc; margin-bottom: 10px; }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th, td { padding: 5px; border-color: #ccc; }
+            #transkrip-table th:nth-child(6),
+            #transkrip-table td:nth-child(6) { display: none; }
+            #semester-summary-table td:nth-child(1),
+            #semester-summary-table td:nth-child(2) { text-align: left !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Transkrip Nilai Akademik Sementara</h1>
+    <h2>Program Studi Teknik Sipil UNWIKU</h2>
+    
+    <div class="info-mahasiswa">
+        <div>
+            <label>Nama Mahasiswa: </label>
+            <input type="text" id="nama-mahasiswa" value="Nama Lengkap Anda" oninput="handleInfoChange(this)">
+        </div>
+        <div>
+            <label>NIM: </label>
+            <input type="text" id="nim-mahasiswa" value="20xx.xx.xxxx" oninput="handleInfoChange(this)">
+        </div>
+        <div>
+            <label for="semester-saat-ini">Semester Ditampilkan (Filter):</label>
+            <select id="semester-saat-ini" class="nilai-input" style="width: 100%;">
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+                <option value="4">Semester 4</option>
+                <option value="5">Semester 5</option>
+                <option value="6">Semester 6</option>
+                <option value="7">Semester 7</option>
+                <option value="8">Semester 8</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="save-status" id="save-status">Data Disimpan Otomatis ke Browser Anda</div>
+
+    <div class="dashboard">
+        <div class="card">
+            <h3>IPK Kumulatif</h3>
+            <p id="ipk-output">0.00</p>
+        </div>
+        <div class="card">
+            <h3>SKS Lulus Kumulatif</h3>
+            <p id="sks-lulus-output">0 / 134</p>
+        </div>
+        <div class="card">
+            <h3>Total Mutu Kumulatif</h3>
+            <p id="total-mutu-dashboard">0.00</p>
+        </div>
+    </div>
+
+    <h2>Rincian Mata Kuliah (Semester yang Dipilih)</h2>
+    <div class="table-container">
+        <table id="transkrip-table">
+            <thead>
+                <tr>
+                    <th>Sem.</th>
+                    <th>Kode</th>
+                    <th>Mata Kuliah</th>
+                    <th>SKS</th>
+                    <th>Prasyarat</th>
+                    <th style="background-color: #ff9800;">Nilai Angka (0-100)</th>
+                    <th>Nilai Huruf</th>
+                    <th>Bobot</th>
+                    <th>SKS x Bobot</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <div class="dashboard" style="margin-top: 30px;">
+        <div class="card" style="flex: 2;">
+            <h3>Rekapitulasi Nilai (Kumulatif)</h3>
+            <table style="width: 100%; margin: 0; background: none;">
+                <tr><td style="font-weight: bold;">SKS Nilai A (4.00)</td><td id="sks-a">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai A- (3.75)</td><td id="sks-amin">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai B+ (3.50)</td><td id="sks-bplus">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai B (3.00)</td><td id="sks-b">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai B- (2.75)</td><td id="sks-bmin">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai C+ (2.50)</td><td id="sks-cplus">0</td></tr>
+                <tr><td style="font-weight: bold;">SKS Nilai C (2.00)</td><td id="sks-c">0</td></tr>
+                <tr><td style="font-weight: bold; color: red;">SKS Nilai D (1.00)</td><td id="sks-d">0</td></tr>
+                <tr><td style="font-weight: bold; color: red;">SKS Nilai E (0.00)</td><td id="sks-e">0</td></tr>
+            </table>
+        </div>
+        <div class="card" style="flex: 1;">
+            <h3>Status Persyaratan Akademik</h3>
+            <table style="width: 100%; margin: 0; background: none;">
+                <tr><td>KKN (&ge; 80 SKS)</td><td id="kkn-status"></td></tr>
+                <tr><td>Kerja Praktik (KP) (&ge; 100 SKS)</td><td id="kp-status"></td></tr>
+                <tr><td>Tugas Akhir (TA) (&ge; 125 SKS)</td><td id="ta-check"></td></tr>
+            </table>
+        </div>
+    </div>
+
+    <h2>Rekapitulasi Indeks Prestasi Per Semester (Historis Semua Mahasiswa)</h2>
+    
+    <div class="table-container">
+        <table id="semester-summary-table">
+            <thead>
+                <tr>
+                    <th>Nama Mahasiswa</th>
+                    <th>NIM</th>
+                    <th>Semester</th>
+                    <th>SKS Ditempuh</th>
+                    <th>Mutu Total</th>
+                    <th>IPS</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+    
+    <div class="action-buttons">
+        <button class="reset-button" onclick="resetHistoricalRekap()">Reset Data Rekap Historis (IPS)</button>
+        <button class="print-button" onclick="window.print()">Cetak Transkrip (Simpan PDF)</button>
+    </div>
+
+</div>
+
+<script>
+    // 1. DATA KURIKULUM LENGKAP 
+    const mataKuliahData = [
+        // SEMESTER I (Total 20 SKS)
+        { sem: 1, kode: 'TKS25101', nama: 'Matematika I', sks: 4, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25102', nama: 'Fisika Rekayasa', sks: 4, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25103', nama: 'Kimia', sks: 2, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25104', nama: 'Geologi dan Geoteknik', sks: 2, prasyarat: '-' },
+        { sem: 1, kode: 'UNO2010TKS', nama: 'Jati Diri Unwiku', sks: 2, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25105', nama: 'Gambar Struktur Bangunan', sks: 3, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25106', nama: 'Analisis Struktur I', sks: 1, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25107', nama: 'Geomatika', sks: 1, prasyarat: '-' },
+        { sem: 1, kode: 'TKS25108', nama: 'Praktikum Geomatika', sks: 1, prasyarat: '-' },
+        // SEMESTER II (Total 20 SKS) 
+        { sem: 2, kode: 'TKS25201', nama: 'Matematika II', sks: 3, prasyarat: 'TKS25101' },
+        { sem: 2, kode: 'TKS25202', nama: 'Kimia', sks: 3, prasyarat: '-' },
+        { sem: 2, kode: 'TKS25203', nama: 'Fisika Dasar Listrik dan Termal', sks: 2, prasyarat: '-' },
+        { sem: 2, kode: 'TKS25204', nama: 'Analisis Struktur II', sks: 2, prasyarat: 'TKS25106' },
+        { sem: 2, kode: 'TKS25205', nama: 'Rekayasa Lingkungan', sks: 2, prasyarat: '-' },
+        { sem: 2, kode: 'TKS25206', nama: 'Mekanika Fluida', sks: 2, prasyarat: '-' },
+        { sem: 2, kode: 'TKS25207', nama: 'Rekayasa Lalu Lintas', sks: 3, prasyarat: '-' },
+        { sem: 2, kode: 'TKS25208', nama: 'Mekanika Tanah', sks: 3, prasyarat: '-' },
+        // SEMESTER III (Total 22 SKS) 
+        { sem: 3, kode: 'TKS25301', nama: 'Matematika III', sks: 3, prasyarat: 'TKS25201' },
+        { sem: 3, kode: 'TKS25302', nama: 'Biologi Lingkungan & Ekologi', sks: 3, prasyarat: '-' },
+        { sem: 3, kode: 'TKS25303', nama: 'Mekanika Bahan', sks: 3, prasyarat: 'TKS25106' },
+        { sem: 3, kode: 'TKS25304', nama: 'Bahan Bangunan & Dasar-dasar Teknologi Beton', sks: 3, prasyarat: 'TKS25204' },
+        { sem: 3, kode: 'TKS25305', nama: 'Geometri Jalan Raya', sks: 2, prasyarat: 'TKS25208' },
+        { sem: 3, kode: 'TKS25306', nama: 'Rekayasa Pondasi', sks: 4, prasyarat: 'TKS25206' },
+        { sem: 3, kode: 'TKS25307', nama: 'Praktikum Mekanika Tanah', sks: 1, prasyarat: 'TKS25204' },
+        { sem: 3, kode: 'TKS25308', nama: 'Struktur Kayu dan Bambu', sks: 1, prasyarat: 'TKS25206' },
+        { sem: 3, kode: 'TKS25309', nama: 'Hidrolika', sks: 2, prasyarat: 'TKS25206' },
+        { sem: 3, kode: 'TKS25310', nama: 'Praktikum Hidrolika', sks: 1, prasyarat: '-' },
+        // SEMESTER IV (Total 22 SKS) 
+        { sem: 4, kode: 'TKS25401', nama: 'Metode Numerik', sks: 2, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25402', nama: 'Statistik & Probabilitas', sks: 2, prasyarat: 'TKS25204' },
+        { sem: 4, kode: 'TKS25403', nama: 'Analisis Struktur III', sks: 2, prasyarat: 'TKS25303' },
+        { sem: 4, kode: 'TKS25404', nama: 'Struktur Baja I', sks: 3, prasyarat: 'TKS25303' },
+        { sem: 4, kode: 'TKS25405', nama: 'Struktur Beton Bertulang I', sks: 3, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25406', nama: 'Bahan Perkerasan', sks: 3, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25407', nama: 'Manajemen Konstruksi', sks: 1, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25408', nama: 'Hidrologi Terapan', sks: 1, prasyarat: 'TKS25304' },
+        { sem: 4, kode: 'TKS25409', nama: 'Praktikum teknologi bahan & beton', sks: 1, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25410', nama: 'Praktikum Geoteknik', sks: 2, prasyarat: '-' },
+        { sem: 4, kode: 'TKS25411', nama: 'Bahasa Inggris Teknik', sks: 2, prasyarat: '-' },
+        // SEMESTER V (Total 24 SKS) 
+        { sem: 5, kode: 'TKS25501', nama: 'Matematika IV', sks: 2, prasyarat: 'TKS25301' },
+        { sem: 5, kode: 'TKS25502', nama: 'Struktur Baja II', sks: 3, prasyarat: 'TKS25404' },
+        { sem: 5, kode: 'TKS25503', nama: 'Struktur Beton Bertulang II', sks: 3, prasyarat: 'TKS25405' },
+        { sem: 5, kode: 'TKS25504', nama: 'Rekayasa Irigasi', sks: 3, prasyarat: 'TKS25408' },
+        { sem: 5, kode: 'TKS25505', nama: 'Drainase', sks: 3, prasyarat: '-' },
+        { sem: 5, kode: 'UNO301TKS', nama: 'Kewirausahaan', sks: 2, prasyarat: '-' },
+        { sem: 5, kode: 'TKS25506', nama: 'Metode Pelaks. Konstruksi', sks: 2, prasyarat: 'TKS25407' },
+        { sem: 5, kode: 'TKS25507', nama: 'K3 Konstruksi & Manajemen Risiko', sks: 2, prasyarat: 'TKS25407' },
+        { sem: 5, kode: 'TKS25508', nama: 'Praktikum Bahan Perkerasan', sks: 1, prasyarat: 'TKS25406' },
+        { sem: 5, kode: 'UNO3012', nama: 'KKN (Kuliah Kerja Nyata)', sks: 3, prasyarat: '≥ 80 SKS' },
+        // SEMESTER VI (Total 18 SKS) 
+        { sem: 6, kode: 'TKS25601', nama: 'Aplikasi komputer teknik Sipil', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'UNO002TKS', nama: 'Pend. Pancasila', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'TKS25602', nama: 'Perancangan Bangunan Sipil I (Capstone)', sks: 2, prasyarat: '≥ 100 SKS' },
+        { sem: 6, kode: 'TKS25603', nama: 'Praktik Kerja (KP)', sks: 2, prasyarat: '≥ 100 SKS' },
+        { sem: 6, kode: 'TKSP1', nama: 'MK Pilihan 1 (Contoh: Struktur Jembatan)', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'TKSP2', nama: 'MK Pilihan 2 (Contoh: Jalan Rel)', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'TKSP3', nama: 'MK Pilihan 3 (Contoh: Bangunan Air)', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'TKSP4', nama: 'MK Pilihan 4 (Contoh: Teknik Pantai)', sks: 2, prasyarat: '-' },
+        { sem: 6, kode: 'TKSP5', nama: 'MK Pilihan 5 (Contoh: Ekonomi Teknik)', sks: 2, prasyarat: '-' },
+        // SEMESTER VII (Total 14 SKS) 
+        { sem: 7, kode: 'UNO03TKS', nama: 'Bahasa Indonesia', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'TKS5701', nama: 'Metodologi Penelitian', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'TKS5702', nama: 'Perencanaan Penganggaran', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'UNO04TKS', nama: 'Pendidikan Agama', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'UNO0200TKS', nama: 'Etika Profesi & Tanggung Jawab Institusi', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'TKS5703', nama: 'Pengembangan SDM', sks: 2, prasyarat: '-' },
+        { sem: 7, kode: 'TKS5704', nama: 'Bangunan Sipil II (Capstone)', sks: 2, prasyarat: 'UNO0311' },
+        // SEMESTER VIII (Total 4 SKS) 
+        { sem: 8, kode: 'TKS5801', nama: 'Tugas Akhir (TA)', sks: 3, prasyarat: '≥ 125 SKS' },
+        { sem: 8, kode: 'TKS5802', nama: 'Pendadaran', sks: 1, prasyarat: 'TKS5801' },
+    ];
+    
+    const TOTAL_SKS_KURIKULUM = 134; 
+    let inputValues = {}; // Nilai MK individual mahasiswa AKTIF
+    let historicalRekap = []; // Riwayat rekap IPS SEMUA mahasiswa
+    
+    const LS_KEY_NILAI = 'unwiku_ts_nilai_per_student'; 
+    const LS_KEY_INFO = 'unwiku_ts_info';
+    const LS_KEY_REKAP = 'unwiku_ts_rekap_history'; 
+
+    let lastSavedInfo = { nama: '', nim: '', semester: '1' }; 
+
+    // ====================================================================
+    // FUNGSI SIMPAN DAN MUAT DATA (LOCAL STORAGE)
+    // ====================================================================
+
+    function showStatus(message) {
+        const statusEl = document.getElementById('save-status');
+        statusEl.textContent = message;
+        setTimeout(() => {
+            statusEl.textContent = 'Data Disimpan Otomatis ke Browser Anda';
+        }, 3000);
+    }
+
+    // Fungsi untuk mendapatkan kunci unik mahasiswa (NIM-NAMA, upper/trim/no-space)
+    function getCurrentStudentKey(nama, nim) {
+        const n = (nama || document.getElementById('nama-mahasiswa').value).trim().toUpperCase().replace(/\s/g, '');
+        const i = (nim || document.getElementById('nim-mahasiswa').value).trim().toUpperCase().replace(/\s/g, '');
+        return `${i}-${n}`;
+    }
+
+    function saveData(element) {
+        const studentKey = getCurrentStudentKey();
+        
+        // 1. Simpan Nilai MK (jika elemen adalah input nilai)
+        if (element && element.getAttribute('data-kode')) {
+            const mkKode = element.getAttribute('data-kode');
+            
+            let allStudentValues = JSON.parse(localStorage.getItem(LS_KEY_NILAI) || '{}');
+            
+            if (!allStudentValues[studentKey]) {
+                allStudentValues[studentKey] = {};
+            }
+            
+            allStudentValues[studentKey][mkKode] = element.value;
+            localStorage.setItem(LS_KEY_NILAI, JSON.stringify(allStudentValues));
+            
+            // Perbarui variabel global inputValues
+            inputValues = allStudentValues[studentKey];
+        }
+        
+        // 2. Simpan info mahasiswa terbaru
+        const currentInfo = {
+            nama: document.getElementById('nama-mahasiswa').value,
+            nim: document.getElementById('nim-mahasiswa').value,
+            semester: document.getElementById('semester-saat-ini').value 
+        };
+        localStorage.setItem(LS_KEY_INFO, JSON.stringify(currentInfo));
+        lastSavedInfo = currentInfo; 
+
+        // 3. Simpan rekapitulasi ke data historis
+        // Menggunakan nama dan nim yang baru saja di-input/disimpan di currentInfo
+        saveHistoricalRekap(currentInfo.nama, currentInfo.nim);
+
+        showStatus('Data Nilai & Info Disimpan!');
+        updateAllCalculations(null); 
+    }
+    
+    // Fungsi untuk menyimpan rekap historis (IPS)
+    function saveHistoricalRekap(namaToSave, nimToSave) {
+        if (!namaToSave || !nimToSave) return;
+
+        const studentKey = getCurrentStudentKey(namaToSave, nimToSave);
+        
+        // 1. Muat data rekap historis dari Local Storage
+        const storedRekap = localStorage.getItem(LS_KEY_REKAP);
+        historicalRekap = storedRekap ? JSON.parse(storedRekap) : [];
+        
+        // 2. Buat array baru, hanya menyertakan data mahasiswa LAIN
+        // Ini memastikan data lama mahasiswa saat ini dihapus sebelum data baru dimasukkan
+        let updatedRekap = historicalRekap.filter(data => 
+            data.key !== studentKey 
+        );
+
+        // 3. Hitung dan tambahkan rekapitulasi terbaru
+        
+        // Muat nilai MK mahasiswa yang akan di-save untuk perhitungan IPS
+        const allStudentValues = JSON.parse(localStorage.getItem(LS_KEY_NILAI) || '{}');
+        const studentInputValues = allStudentValues[studentKey] || {};
+
+        for (let sem = 1; sem <= 8; sem++) {
+            const { sks, mutu, ips } = calculateIPS(sem, studentInputValues); 
+
+            // Hanya simpan IPS yang memiliki mutu > 0
+            if (mutu > 0) { 
+                updatedRekap.push({
+                    key: studentKey, 
+                    nama: namaToSave,
+                    nim: nimToSave,
+                    sem: sem,
+                    sks: sks,
+                    mutu: parseFloat(mutu.toFixed(2)),
+                    ips: parseFloat(ips)
+                });
+            }
+        }
+        
+        historicalRekap = updatedRekap; 
+        localStorage.setItem(LS_KEY_REKAP, JSON.stringify(historicalRekap));
+    }
+
+
+    function handleInfoChange(element) {
+        // Ambil info mahasiswa LAMA (sebelum input element diubah)
+        const namaLama = lastSavedInfo.nama;
+        const nimLama = lastSavedInfo.nim;
+        
+        // --- 1. Simpan Nilai MK dan Rekap Mahasiswa LAMA
+        // Jika perubahan terjadi pada Nama atau NIM:
+        if(namaLama && nimLama && element.id !== 'semester-saat-ini') {
+            const oldStudentKey = getCurrentStudentKey(namaLama, nimLama);
+            let allStudentValues = JSON.parse(localStorage.getItem(LS_KEY_NILAI) || '{}');
+            allStudentValues[oldStudentKey] = inputValues; // Simpan nilai MK lama (dari inputValues global)
+            localStorage.setItem(LS_KEY_NILAI, JSON.stringify(allStudentValues));
+            
+            // Simpan Rekapitulasi Mahasiswa LAMA
+            saveHistoricalRekap(namaLama, nimLama);
+        }
+
+        // --- 2. Simpan Info Baru
+        const currentInfo = {
+            nama: document.getElementById('nama-mahasiswa').value,
+            nim: document.getElementById('nim-mahasiswa').value,
+            semester: document.getElementById('semester-saat-ini').value 
+        };
+        localStorage.setItem(LS_KEY_INFO, JSON.stringify(currentInfo));
+        lastSavedInfo = currentInfo; 
+        
+        // --- 3. Muat Data Nilai MK Mahasiswa BARU
+        loadData(true);
+        
+        // --- 4. Perbarui Tampilan
+        filterSemester();
+        showStatus('Pergantian data mahasiswa berhasil dimuat.');
+    }
+
+
+    function resetHistoricalRekap() {
+        if (confirm("Apakah Anda yakin ingin menghapus SELURUH riwayat Rekapitulasi Indeks Prestasi Per Semester (IPS) untuk SEMUA mahasiswa yang tersimpan? Tindakan ini tidak dapat dibatalkan.")) {
+            localStorage.removeItem(LS_KEY_REKAP);
+            historicalRekap = [];
+            calculateAllSemesterSummary(); 
+            showStatus('Riwayat Rekapitulasi Historis (IPS) telah dihapus.');
+        }
+    }
+
+
+    function loadData(isInfoChange = false) {
+        // Muat data historis rekapitulasi 
+        const storedRekap = localStorage.getItem(LS_KEY_REKAP);
+        historicalRekap = storedRekap ? JSON.parse(storedRekap) : [];
+        
+        // Muat data info mahasiswa (jika bukan dipicu oleh info change)
+        const storedInfo = localStorage.getItem(LS_KEY_INFO);
+        if (storedInfo && !isInfoChange) {
+            try {
+                const info = JSON.parse(storedInfo);
+                document.getElementById('nama-mahasiswa').value = info.nama || 'Nama Lengkap Anda';
+                document.getElementById('nim-mahasiswa').value = info.nim || '20xx.xx.xxxx';
+                
+                const semSelect = document.getElementById('semester-saat-ini');
+                const semValue = parseInt(info.semester);
+                
+                if (semSelect) {
+                    semSelect.value = (semValue >= 1 && semValue <= 8) ? semValue.toString() : '1';
+                }
+                lastSavedInfo = info;
+            } catch (e) {
+                const semSelect = document.getElementById('semester-saat-ini');
+                if (semSelect) semSelect.value = '1';
+                lastSavedInfo = { nama: 'Nama Lengkap Anda', nim: '20xx.xx.xxxx', semester: '1' };
+            }
+        } else if (isInfoChange) {
+            // Jika ini dipanggil setelah info change, update lastSavedInfo dengan nilai di DOM
+             lastSavedInfo = {
+                nama: document.getElementById('nama-mahasiswa').value,
+                nim: document.getElementById('nim-mahasiswa').value,
+                semester: document.getElementById('semester-saat-ini').value 
+            };
+        }
+        
+        // Muat data nilai MK (nilai mahasiswa AKTIF)
+        const storedAllNilai = localStorage.getItem(LS_KEY_NILAI);
+        const studentKey = getCurrentStudentKey();
+
+        if (storedAllNilai) {
+            try {
+                const allStudentValues = JSON.parse(storedAllNilai);
+                // Memastikan variabel global inputValues mendapatkan nilai yang benar untuk mahasiswa AKTIF
+                inputValues = allStudentValues[studentKey] || {}; 
+            } catch (e) {
+                inputValues = {}; 
+            }
+        } else {
+            inputValues = {};
+        }
+    }
+    
+    // ====================================================================
+    // LOGIKA PENILAIAN & PERHITUNGAN
+    // ====================================================================
+
+    function getGradeAndBobot(score) {
+        if (score >= 85) return { grade: 'A', bobot: 4.00 };
+        if (score >= 80) return { grade: 'A-', bobot: 3.75 };
+        if (score >= 75) return { grade: 'B+', bobot: 3.50 };
+        if (score >= 65) return { grade: 'B', bobot: 3.00 };
+        if (score >= 60) return { grade: 'B-', bobot: 2.75 };
+        if (score >= 55) return { grade: 'C+', bobot: 2.50 };
+        if (score >= 40) return { grade: 'C', bobot: 2.00 };
+        if (score >= 20) return { grade: 'D', bobot: 1.00 };
+        if (score >= 0) return { grade: 'E', bobot: 0.00 };
+        return { grade: 'K', bobot: 0 }; 
+    }
+
+    function calculateCumulativeIPK() {
+        let totalMutu = 0;
+        let sksDitempuh = 0; 
+        let sksLulus = 0;
+        const sksGradeCounts = { 'A': 0, 'A-': 0, 'B+': 0, 'B': 0, 'B-': 0, 'C+': 0, 'C': 0, 'D': 0, 'E': 0 };
+
+        mataKuliahData.forEach(mk => {
+            const score = parseFloat(inputValues[mk.kode]);
+
+            if (!isNaN(score) && score >= 0 && score <= 100) {
+                const { grade, bobot } = getGradeAndBobot(score);
+                const mutu = mk.sks * bobot;
+                
+                sksDitempuh += mk.sks;
+                totalMutu += mutu;
+                
+                if (grade === 'A') sksGradeCounts['A'] += mk.sks;
+                else if (grade === 'A-') sksGradeCounts['A-'] += mk.sks;
+                else if (grade === 'B+') sksGradeCounts['B+'] += mk.sks;
+                else if (grade === 'B') sksGradeCounts['B'] += mk.sks;
+                else if (grade === 'B-') sksGradeCounts['B-'] += mk.sks;
+                else if (grade === 'C+') sksGradeCounts['C+'] += mk.sks;
+                else if (grade === 'C') sksGradeCounts['C'] += mk.sks;
+                else if (grade === 'D') sksGradeCounts['D'] += mk.sks;
+                else if (grade === 'E') sksGradeCounts['E'] += mk.sks;
+
+                if (bobot >= 2.00) { 
+                    sksLulus += mk.sks;
+                }
+            }
+        });
+
+        const ipk = sksDitempuh > 0 ? totalMutu / sksDitempuh : 0;
+        document.getElementById('ipk-output').textContent = ipk.toFixed(2);
+        document.getElementById('total-mutu-dashboard').textContent = totalMutu.toFixed(2);
+        document.getElementById('sks-lulus-output').textContent = `${sksLulus} / ${TOTAL_SKS_KURIKULUM}`;
+        
+        checkPrasyarat(sksLulus);
+        updateRekapitulasi(sksGradeCounts);
+    }
+    
+    // Fungsi IPS menggunakan nilai MK dari data yang diberikan (bisa inputValues global atau nilai dari LS saat saveHistoris)
+    function calculateIPS(semester, values) {
+        let semesterMutu = 0;
+        let sksDitempuh = 0;
+        
+        const mkInSemester = mataKuliahData.filter(mk => mk.sem === semester);
+        
+        mkInSemester.forEach(mk => {
+            const score = parseFloat(values[mk.kode]); 
+            
+            sksDitempuh += mk.sks; 
+
+            if (!isNaN(score) && score >= 0 && score <= 100) {
+                const { bobot } = getGradeAndBobot(score);
+                semesterMutu += mk.sks * bobot;
+            }
+        });
+        
+        const ips = sksDitempuh > 0 ? semesterMutu / sksDitempuh : 0;
+        return { sks: sksDitempuh, mutu: semesterMutu, ips: ips.toFixed(2) };
+    }
+
+    function calculateAllSemesterSummary() {
+        const tableBody = document.querySelector('#semester-summary-table tbody');
+        tableBody.innerHTML = ''; 
+        
+        // --- PERUBAHAN KRUSIAL DI SINI ---
+        // Tidak lagi memfilter, tampilkan semua data historis.
+        const allRekap = [...historicalRekap]; 
+        
+        // Kelompokkan data berdasarkan Mahasiswa (key)
+        const groupedRekap = allRekap.reduce((acc, current) => {
+            if (!acc[current.key]) {
+                acc[current.key] = [];
+            }
+            acc[current.key].push(current);
+            return acc;
+        }, {});
+
+        // Urutkan setiap kelompok berdasarkan semester
+        for (const key in groupedRekap) {
+            groupedRekap[key].sort((a, b) => a.sem - b.sem);
+        }
+        
+        let keys = Object.keys(groupedRekap).sort(); // Urutkan berdasarkan kunci (NIM-Nama)
+
+        keys.forEach(key => {
+            let isFirstRow = true;
+            groupedRekap[key].forEach(data => {
+                const row = tableBody.insertRow();
+                
+                // Hanya tampilkan Nama/NIM di baris pertama mahasiswa tersebut
+                const displayNama = isFirstRow ? data.nama : '';
+                const displayNIM = isFirstRow ? data.nim : '';
+                
+                row.insertCell(0).textContent = displayNama;
+                row.insertCell(1).textContent = displayNIM;
+                
+                row.insertCell(2).textContent = data.sem;
+                row.insertCell(3).textContent = data.sks;
+                row.insertCell(4).textContent = data.mutu.toFixed(2);
+                row.insertCell(5).textContent = data.ips; 
+
+                isFirstRow = false;
+            });
+
+            // Tambahkan baris pemisah antar mahasiswa
+            if (keys.length > 1) {
+                const separatorRow = tableBody.insertRow();
+                separatorRow.insertCell(0).colSpan = 6;
+                separatorRow.cells[0].innerHTML = '&nbsp;';
+                separatorRow.cells[0].style.border = 'none';
+                separatorRow.cells[0].style.height = '5px';
+            }
+        });
+        
+        if (allRekap.length === 0) {
+            const row = tableBody.insertRow();
+            row.insertCell(0).colSpan = 6;
+            row.cells[0].textContent = "Belum ada data IPS yang dihitung. Silakan isi nilai mata kuliah.";
+            row.cells[0].style.textAlign = 'center';
+        }
+    }
+
+
+    function updateAllCalculations(inputElement) {
+        if (inputElement) {
+            saveData(inputElement);
+        }
+
+        const allRows = document.querySelectorAll('#transkrip-table tbody tr');
+        allRows.forEach(row => {
+            if (row.classList.contains('semester-header') || row.classList.contains('semester-total')) return;
+
+            const input = row.cells[5]?.querySelector('input');
+            if (!input) return;
+
+            const mkKode = input.getAttribute('data-kode');
+            const sks = parseInt(row.getAttribute('data-sks'));
+            
+            // Gunakan nilai dari inputValues global
+            const score = parseFloat(inputValues[mkKode]); 
+
+            if (!isNaN(score) && score >= 0 && score <= 100) {
+                const { grade, bobot } = getGradeAndBobot(score);
+                const mutu = sks * bobot;
+
+                row.cells[6].textContent = grade;
+                row.cells[7].textContent = bobot.toFixed(2);
+                row.cells[8].textContent = mutu.toFixed(2);
+            } else {
+                row.cells[6].textContent = 'K'; 
+                row.cells[7].textContent = '0.00';
+                row.cells[8].textContent = '0.00';
+            }
+        });
+        
+        calculateCumulativeIPK();
+        calculateAllSemesterSummary();
+    }
+    
+    // ====================================================================
+    // FUNGSI FILTER DAN INISIALISASI TABEL
+    // ====================================================================
+    
+    function filterSemester() {
+        const tableBody = document.querySelector('#transkrip-table tbody');
+        tableBody.innerHTML = ''; 
+        
+        const semesterSelect = document.getElementById('semester-saat-ini');
+        let semesterSaatIni = parseInt(semesterSelect.value);
+        
+        if (isNaN(semesterSaatIni) || semesterSaatIni < 1 || semesterSaatIni > 8) {
+            semesterSaatIni = 1; 
+            semesterSelect.value = '1';
+        }
+
+        const headerRow = tableBody.insertRow();
+        headerRow.id = 'sem-header-selected';
+        headerRow.className = 'semester-header';
+        headerRow.insertCell(0).colSpan = 4;
+        headerRow.cells[0].textContent = `SEMESTER ${semesterSaatIni}`;
+        headerRow.insertCell(1).colSpan = 5;
+        headerRow.cells[1].id = 'current-sem-info';
+        headerRow.cells[1].style.textAlign = 'right';
+
+        const filteredMK = mataKuliahData.filter(mk => mk.sem === semesterSaatIni);
+        
+        if (filteredMK.length === 0) {
+            const noDataRow = tableBody.insertRow();
+            noDataRow.insertCell(0).colSpan = 9;
+            noDataRow.cells[0].textContent = "Tidak ada mata kuliah yang terdaftar untuk semester ini.";
+            noDataRow.cells[0].style.textAlign = 'center';
+        }
+
+        filteredMK.forEach(mk => {
+            const row = tableBody.insertRow();
+            row.setAttribute('data-sks', mk.sks);
+            row.setAttribute('data-semester', mk.sem);
+            
+            row.insertCell(0).textContent = mk.sem;
+            row.insertCell(1).textContent = mk.kode;
+            row.insertCell(2).textContent = mk.nama;
+            row.insertCell(3).textContent = mk.sks;
+            row.insertCell(4).textContent = mk.prasyarat;
+
+            const inputCell = row.insertCell(5);
+            const input = document.createElement('input');
+            input.type = 'number'; 
+            input.min = '0';
+            input.max = '100';
+            input.step = '0.01';
+            input.className = 'nilai-input'; 
+            
+            // Panggil saveData saat input berubah
+            input.setAttribute('oninput', 'saveData(this)'); 
+            input.setAttribute('data-kode', mk.kode); 
+            
+            // Memastikan input diisi dari inputValues global mahasiswa AKTIF
+            input.value = inputValues[mk.kode] || ''; 
+            inputCell.appendChild(input);
+
+            row.insertCell(6).textContent = 'K'; 
+            row.insertCell(7).textContent = '0.00'; 
+            row.insertCell(8).textContent = '0.00'; 
+        });
+        
+        updateAllCalculations(null);
+    }
+    
+    // ====================================================================
+    // FUNGSI DISPLAY TAMBAHAN
+    // ====================================================================
+
+    function checkPrasyarat(sksLulus) {
+        const check = (id, syarat) => {
+            const el = document.getElementById(id);
+            const kurang = syarat - sksLulus;
+
+            if (sksLulus >= syarat) {
+                el.className = 'status-ok';
+                el.textContent = `LAYAK (${sksLulus} SKS)`;
+            } else {
+                el.className = 'status-nok';
+                el.textContent = `BELUM LAYAK (Perlu ${kurang} SKS)`;
+            }
+        };
+
+        check('kkn-status', 80);
+        check('kp-status', 100);
+        check('ta-check', 125); 
+    }
+
+    function updateRekapitulasi(counts) {
+        document.getElementById('sks-a').textContent = counts['A'];
+        document.getElementById('sks-amin').textContent = counts['A-'];
+        document.getElementById('sks-bplus').textContent = counts['B+'];
+        document.getElementById('sks-b').textContent = counts['B'];
+        document.getElementById('sks-bmin').textContent = counts['B-'];
+        document.getElementById('sks-cplus').textContent = counts['C+']; 
+        document.getElementById('sks-c').textContent = counts['C'];
+        document.getElementById('sks-d').textContent = counts['D'];
+        document.getElementById('sks-e').textContent = counts['E'];
+    }
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        filterSemester(); 
+        
+        const semesterSelect = document.getElementById('semester-saat-ini');
+        if (semesterSelect) {
+            semesterSelect.addEventListener('change', () => {
+                filterSemester(); 
+                saveData(semesterSelect); 
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
